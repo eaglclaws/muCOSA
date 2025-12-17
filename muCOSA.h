@@ -4167,6 +4167,63 @@ Uncommon pixel formats (such as no-alpha pixel formats) are not tested thoroughl
 
 	#endif /* MUCOSA_WIN32 */
 
+	#ifdef MUCOSA_LINUX
+		#define _POSIX_C_SOURCE 200809L
+		#include <time.h>
+		#include <xcb/xcb.h>
+		struct muCOSALINUX_Time {
+				double orig_time;
+				double fixed_time;
+		};
+		typedef struct muCOSALINUX_Time muCOSALINUX_Time;
+		struct muCOSALINUX_Context {
+			muCOSALINUX_Time time;
+			//MUCOSA_OPENGL_CALL(muCOSAW32_WGL wgl;)
+		};
+		typedef struct muCOSALINUX_Context muCOSALINUX_Context;
+		double muCOSALINUX_get_current_time(void) {
+			struct timespec ts;
+			if (clock_gettime(CLOCK_REALTIME, &ts) == 0) {
+				return (double)ts.tv_sec;
+			}
+		}
+		void muCOSALINUX_time_init(muCOSALINUX_Time* time) {
+			time->orig_time = time->fixed_time = muCOSALINUX_get_current_time();
+		}
+		muCOSAResult muCOSALINUX_context_init(muCOSALINUX_Context* context) {
+			muCOSAResult res = MUCOSA_SUCCESS;
+			muCOSALINUX_time_init(&context->time);
+			return res;
+		}
+		
+		struct muCOSALINUX_Window {
+			xcb_window_t window;
+			xcb_connection_t *connection;
+			xcb_screen_t *screen;
+		};
+		typedef struct muCOSALINUX_Window muCOSALINUX_Window;
+		muCOSAResult muCOSALINUX_window_create(muWindowInfo* info, muCOSALINUX_Window* win) {
+			muCOSAResult res = MUCOSA_SUCCESS;
+			win->connection = xcb_connect(NULL, NULL);
+			const xcb_setup_t *setup = xcb_get_setup(win->connection);
+			xcb_screen_iterator_t iter = xcb_setup_roots_iterator(setup);
+			win->screen = iter.data;
+			win->window = xcb_generate_id(win->connection);
+			xcb_create_window(win->connection,
+				              XCB_COPY_FROM_PARENT,
+				              win->window,
+				              win->screen->root,
+				              info->x, info->y,
+				              info->width, info->height,
+				              10,
+				              XCB_WINDOW_CLASS_INPUT_OUTPUT,
+				              win->screen->root_visual,
+				              0, NULL);
+			xcb_map_window(win->connection, win->window);
+			xcb_flush(win->connection);
+		}
+	#endif /* MUCOSA_LINUX */
+
 	/* Inner */
 
 		// Inner struct
@@ -4209,6 +4266,20 @@ Uncommon pixel formats (such as no-alpha pixel formats) are not tested thoroughl
 
 						// Create context
 						muCOSAResult res = muCOSAW32_context_init((muCOSAW32_Context*)inner->context);
+						if (muCOSA_result_is_fatal(res)) {
+							mu_free(inner->context);
+						}
+						return res;
+					} break;
+				)
+				MUCOSA_LINUX_CALL(
+					case MU_WINDOW_X11: {
+						inner->context = mu_malloc(sizeof(muCOSALINUX_Context));
+						if (!inner->context) {
+							return MUCOSA_FAILED_MALLOC;
+						}
+
+						muCOSAResult res = muCOSALINUX_context_init((muCOSALINUX_Context*)inner->context);
 						if (muCOSA_result_is_fatal(res)) {
 							mu_free(inner->context);
 						}
@@ -4317,6 +4388,24 @@ Uncommon pixel formats (such as no-alpha pixel formats) are not tested thoroughl
 						}
 						return win;
 					} break;)
+					MUCOSA_LINUX_CALL(case MU_WINDOW_X11: {
+						muCOSALINUX_Window* win = (muCOSALINUX_Window*)mu_malloc(sizeof(muCOSALINUX_Window));
+						if (!win) {
+							MU_SET_RESULT(result, MUCOSA_FAILED_MALLOC)
+							return 0;
+						}
+						// Create window
+						muCOSAResult res = muCOSALINUX_window_create(info, win);
+						if (res != MUCOSA_SUCCESS) {
+							MU_SET_RESULT(result, res)
+							if (muCOSA_result_is_fatal(res)) {
+								mu_free(win);
+								MU_SET_RESULT(result, res)
+								return 0;
+							}
+						}
+						return win;
+					} break; )
 				}
 
 				// To avoid unused parameter warnings in some cases
@@ -4359,6 +4448,9 @@ Uncommon pixel formats (such as no-alpha pixel formats) are not tested thoroughl
 					MUCOSA_WIN32_CALL(case MU_WINDOW_WIN32: {
 						return muCOSAW32_window_get_closed((muCOSAW32_Window*)win);
 					} break;)
+					MUCOSA_LINUX_CALL(case MU_WINDOW_X11: {
+						return false; //For POC reasons; TODO: Actually let close state change
+					} break;)
 				}
 
 				// To avoid unused parameter warnings in some cases
@@ -4396,6 +4488,9 @@ Uncommon pixel formats (such as no-alpha pixel formats) are not tested thoroughl
 					MUCOSA_WIN32_CALL(case MU_WINDOW_WIN32: {
 						muCOSAW32_window_update((muCOSAW32_Window*)win);
 						return;
+					} break;)
+					MUCOSA_LINUX_CALL(case MU_WINDOW_X11: {
+						return; //For POC; do nothing for now. TODO: Add update process
 					} break;)
 				}
 
@@ -5404,5 +5499,6 @@ ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ------------------------------------------------------------------------------
 */
+
 
 

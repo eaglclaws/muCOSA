@@ -888,7 +888,7 @@ Uncommon pixel formats (such as no-alpha pixel formats) are not tested thoroughl
 
 		#define MUCOSA_VERSION_MAJOR 2
 		#define MUCOSA_VERSION_MINOR 0
-		#define MUCOSA_VERSION_PATCH 0
+		#define MUCOSA_VERSION_PATCH 2
 
 	MU_CPP_EXTERN_START
 
@@ -902,6 +902,9 @@ Uncommon pixel formats (such as no-alpha pixel formats) are not tested thoroughl
 
 		// @DOCLINE * `MU_WINDOW_WIN32` - Win32; real value 1.
 		#define MU_WINDOW_WIN32 1
+
+		//@DOCLINE * `MU_WINDOW_X11` - X11; real value 2.
+		#define MU_WINDOW_X11 2
 
 		// @DOCLINE > Note that although on most operating systems, only one window system can exist (such as macOS or Windows), some operating systems can have more than one window system, such as Linux with X11 or Wayland. Just in case, muCOSA allows more than one window system to be defined at once in its API, tying each muCOSA context to a particular window system, theoretically allowing for multiple muCOSA contexts to exist at once with different window systems in one program.
 
@@ -2054,6 +2057,14 @@ Uncommon pixel formats (such as no-alpha pixel formats) are not tested thoroughl
 				#define MUCOSA_WIN32_CALL(...) __VA_ARGS__
 			#else
 				#define MUCOSA_WIN32_CALL(...)
+			#endif
+
+			// Linux
+			#ifdef MU_LINUX
+				#define MUCOSA_LINUX
+				#define MUCOSA_LINUX_CALL(...) __VA_ARGS__
+			#else
+				#define MUCOSA_LINUX_CALL(...)
 			#endif
 
 		#endif /* MUCOSA_MANUAL_OS_SUPPORT */
@@ -5393,4 +5404,5 @@ ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ------------------------------------------------------------------------------
 */
+
 

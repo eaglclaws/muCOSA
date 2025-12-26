@@ -12,7 +12,7 @@ More explicit license information at the end of file.
 
 /* @DOCBEGIN
 
-# muCOSA v2.0.1
+# muCOSA v2.0.2
 
 muCOSA (COSA standing for cross operating-system API) is a public domain single-file C library for interacting with operating systems with a cross-platform API. Its header is automatically defined upon inclusion if not already included (`MUCOSA_H`), and the source code is defined if `MUCOSA_IMPLEMENTATION` is defined, following the interal structure of:
 
@@ -4237,6 +4237,8 @@ Uncommon pixel formats (such as no-alpha pixel formats) are not tested thoroughl
 		muWindowSystem muCOSA_best_window_system(void) {
 			#ifdef MUCOSA_WIN32
 				return MU_WINDOW_WIN32;
+			#elif defined(MUCOSA_LINUX)
+				return MU_WINDOW_X11;
 			#else
 				return 0;
 			#endif
@@ -5499,6 +5501,7 @@ ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ------------------------------------------------------------------------------
 */
+
 
 
 
